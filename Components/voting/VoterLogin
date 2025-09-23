@@ -1,0 +1,78 @@
+import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { UserCheck, Loader2 } from "lucide-react";
+
+export default function VoterLogin({ onLogin, loading }) {
+  const [voterId, setVoterId] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (voterId.trim()) {
+      onLogin(voterId.trim());
+    }
+  };
+
+  return (
+    <Card className="max-w-md mx-auto">
+      <CardHeader className="text-center">
+        <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <UserCheck className="w-8 h-8 text-orange-600" />
+        </div>
+        <CardTitle className="text-2xl">Voter Authentication</CardTitle>
+        <p className="text-gray-600">Enter your Voter ID to proceed</p>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <Label htmlFor="voter-id" className="text-sm font-medium">
+              Voter ID Number
+            </Label>
+            <Input
+              id="voter-id"
+              type="text"
+              placeholder="e.g., MH001001"
+              value={voterId}
+              onChange={(e) => setVoterId(e.target.value)}
+              className="mt-1"
+              disabled={loading}
+              required
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Enter your registered voter identification number
+            </p>
+          </div>
+          
+          <Button
+            type="submit"
+            className="w-full bg-orange-600 hover:bg-orange-700"
+            disabled={loading || !voterId.trim()}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Verifying...
+              </>
+            ) : (
+              'Verify & Continue'
+            )}
+          </Button>
+        </form>
+        
+        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+          <h4 className="font-semibold text-blue-800 mb-2">Sample Voter IDs for Testing:</h4>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div>MH001001</div>
+            <div>MH001002</div>
+            <div>GJ002001</div>
+            <div>GJ002002</div>
+            <div>UP003001</div>
+            <div>UP003002</div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,102 @@
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle, ArrowLeft, Loader2, User, MapPin } from "lucide-react";
+
+export default function VoteConfirmation({ voter, candidate, onConfirm, onBack, loading }) {
+  return (
+    <Card className="max-w-2xl mx-auto border-l-4 border-l-yellow-500">
+      <CardHeader className="text-center">
+        <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <CheckCircle className="w-8 h-8 text-yellow-600" />
+        </div>
+        <CardTitle className="text-2xl">Confirm Your Vote</CardTitle>
+        <p className="text-gray-600">Please review your selection before submitting</p>
+      </CardHeader>
+      
+      <CardContent className="space-y-6">
+        {/* Voter Info */}
+        <div className="bg-gray-50 rounded-lg p-4">
+          <h3 className="font-semibold mb-2 flex items-center gap-2">
+            <User className="w-4 h-4" />
+            Voter Details
+          </h3>
+          <p className="text-sm">
+            <strong>{voter.full_name}</strong> (ID: {voter.voter_id})
+          </p>
+          <p className="text-sm text-gray-600 flex items-center gap-1">
+            <MapPin className="w-3 h-3" />
+            {voter.constituency}
+          </p>
+        </div>
+
+        {/* Selected Candidate */}
+        <div className="bg-blue-50 rounded-lg p-4">
+          <h3 className="font-semibold mb-3">Your Selected Candidate:</h3>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+              {candidate.photo_url ? (
+                <img 
+                  src={candidate.photo_url} 
+                  alt={candidate.candidate_name}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <User className="w-6 h-6 text-gray-500" />
+              )}
+            </div>
+            <div>
+              <p className="font-bold text-lg">{candidate.candidate_name}</p>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary">{candidate.party_name}</Badge>
+                {candidate.party_symbol && (
+                  <span className="text-xl">{candidate.party_symbol}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Warning */}
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-red-800 text-sm">
+            <strong>Important:</strong> Once you confirm, your vote cannot be changed. 
+            You can vote only once per election.
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-4 justify-center">
+          <Button
+            onClick={onBack}
+            variant="outline"
+            disabled={loading}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+          
+          <Button
+            onClick={onConfirm}
+            disabled={loading}
+            className="bg-green-600 hover:bg-green-700 flex items-center gap-2 px-8"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Submitting Vote...
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-4 h-4" />
+                Confirm Vote
+              </>
+            )}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

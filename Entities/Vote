@@ -1,0 +1,32 @@
+{
+  "name": "Vote",
+  "type": "object",
+  "properties": {
+    "voter_id": {
+      "type": "string",
+      "description": "ID of the voter who cast this vote"
+    },
+    "candidate_id": {
+      "type": "string",
+      "description": "ID of the candidate who received this vote"
+    },
+    "constituency": {
+      "type": "string",
+      "description": "Electoral constituency"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the vote was cast"
+    },
+    "verification_hash": {
+      "type": "string",
+      "description": "Hash for vote verification"
+    }
+  },
+  "required": [
+    "voter_id",
+    "candidate_id",
+    "constituency"
+  ]
+}

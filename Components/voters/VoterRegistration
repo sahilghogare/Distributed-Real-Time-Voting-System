@@ -1,0 +1,230 @@
+import React, { useState } from "react";
+import { Voter } from "@/entities/all";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { X, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+
+const CONSTITUENCIES = [
+  "Mumbai North",
+  "Mumbai South", 
+  "Delhi Central",
+  "Pune West",
+  "Bangalore South",
+  "Chennai North",
+  "Kolkata East",
+  "Hyderabad Central"
+];
+
+export default function VoterRegistration({ onClose, onSuccess }) {
+  const [formData, setFormData] = useState({
+    voter_id: '',
+    full_name: '',
+    age: '',
+    address: '',
+    constituency: '',
+    phone: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    setError('');
+  };
+
+  const validateForm = () => {
+    if (!formData.voter_id.trim()) return "Voter ID is required";
+    if (!formData.full_name.trim()) return "Full name is required";
+    if (!formData.age || formData.age < 18) return "Age must be 18 or above";
+    if (!formData.constituency) return "Constituency is required";
+    return null;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+
+    try {
+      // Check if voter ID already exists
+      const existingVoters = await Voter.filter({ voter_id: formData.voter_id });
+      if (existingVoters.length > 0) {
+        setError('Voter ID already exists. Please use a different ID.');
+        setLoading(false);
+        return;
+      }
+
+      // Create new voter
+      await Voter.create({
+        ...formData,
+        age: parseInt(formData.age),
+        has_voted: false
+      });
+
+      setSuccess(true);
+      setTimeout(() => {
+        onSuccess();
+      }, 2000);
+
+    } catch (error) {
+      setError('Error registering voter. Please try again.');
+    }
+    
+    setLoading(false);
+  };
+
+  if (success) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="text-center py-8">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Registration Successful!</h2>
+            <p className="text-gray-600">
+              Voter has been successfully registered with ID: <strong>{formData.voter_id}</strong>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Register New Voter</CardTitle>
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="w-5 h-5" />
+          </Button>
+        </CardHeader>
+        
+        <CardContent>
+          {error && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="voter_id">Voter ID *</Label>
+                <Input
+                  id="voter_id"
+                  value={formData.voter_id}
+                  onChange={(e) => handleInputChange('voter_id', e.target.value)}
+                  placeholder="e.g., MH001003"
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="full_name">Full Name *</Label>
+                <Input
+                  id="full_name"
+                  value={formData.full_name}
+                  onChange={(e) => handleInputChange('full_name', e.target.value)}
+                  placeholder="Enter full name"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="age">Age *</Label>
+                <Input
+                  id="age"
+                  type="number"
+                  min="18"
+                  value={formData.age}
+                  onChange={(e) => handleInputChange('age', e.target.value)}
+                  placeholder="18"
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="constituency">Constituency *</Label>
+                <Select 
+                  value={formData.constituency} 
+                  onValueChange={(value) => handleInputChange('constituency', value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select constituency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CONSTITUENCIES.map(constituency => (
+                      <SelectItem key={constituency} value={constituency}>
+                        {constituency}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="address">Address</Label>
+              <Input
+                id="address"
+                value={formData.address}
+                onChange={(e) => handleInputChange('address', e.target.value)}
+                placeholder="Enter residential address"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                value={formData.phone}
+                onChange={(e) => handleInputChange('phone', e.target.value)}
+                placeholder="Enter mobile number"
+              />
+            </div>
+
+            <div className="flex justify-end gap-4 pt-6">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={loading}
+                className="bg-orange-600 hover:bg-orange-700"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Registering...
+                  </>
+                ) : (
+                  'Register Voter'
+                )}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

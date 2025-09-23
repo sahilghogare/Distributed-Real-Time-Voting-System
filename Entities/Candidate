@@ -1,0 +1,47 @@
+{
+  "name": "Candidate",
+  "type": "object",
+  "properties": {
+    "candidate_name": {
+      "type": "string",
+      "description": "Full name of the candidate"
+    },
+    "party_name": {
+      "type": "string",
+      "description": "Political party name"
+    },
+    "party_symbol": {
+      "type": "string",
+      "description": "URL or emoji for party symbol"
+    },
+    "constituency": {
+      "type": "string",
+      "description": "Electoral constituency"
+    },
+    "age": {
+      "type": "number",
+      "description": "Age of the candidate"
+    },
+    "education": {
+      "type": "string",
+      "description": "Educational qualification"
+    },
+    "profession": {
+      "type": "string",
+      "description": "Profession/occupation"
+    },
+    "manifesto": {
+      "type": "string",
+      "description": "Brief manifesto or promises"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "Candidate photo URL"
+    }
+  },
+  "required": [
+    "candidate_name",
+    "party_name",
+    "constituency"
+  ]
+}

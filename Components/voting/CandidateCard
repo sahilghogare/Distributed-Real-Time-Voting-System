@@ -1,0 +1,82 @@
+import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { User, GraduationCap, Briefcase, MapPin } from "lucide-react";
+
+export default function CandidateCard({ candidate, onSelect }) {
+  return (
+    <Card className="hover:shadow-lg transition-shadow duration-200 border-l-4 border-l-blue-500">
+      <CardContent className="p-6">
+        <div className="flex items-start justify-between">
+          <div className="flex gap-4 flex-1">
+            <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
+              {candidate.photo_url ? (
+                <img 
+                  src={candidate.photo_url} 
+                  alt={candidate.candidate_name}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <User className="w-8 h-8 text-gray-500" />
+              )}
+            </div>
+            
+            <div className="flex-1">
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {candidate.candidate_name}
+              </h3>
+              
+              <div className="flex items-center gap-2 mb-3">
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                  {candidate.party_name}
+                </Badge>
+                {candidate.party_symbol && (
+                  <span className="text-2xl">{candidate.party_symbol}</span>
+                )}
+              </div>
+              
+              <div className="space-y-2 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4" />
+                  <span>{candidate.constituency}</span>
+                </div>
+                {candidate.age && (
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    <span>{candidate.age} years old</span>
+                  </div>
+                )}
+                {candidate.education && (
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4" />
+                    <span>{candidate.education}</span>
+                  </div>
+                )}
+                {candidate.profession && (
+                  <div className="flex items-center gap-2">
+                    <Briefcase className="w-4 h-4" />
+                    <span>{candidate.profession}</span>
+                  </div>
+                )}
+              </div>
+              
+              {candidate.manifesto && (
+                <p className="mt-3 text-sm text-gray-700 italic">
+                  "{candidate.manifesto}"
+                </p>
+              )}
+            </div>
+          </div>
+          
+          <Button
+            onClick={onSelect}
+            className="bg-green-600 hover:bg-green-700 ml-4"
+          >
+            Select
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

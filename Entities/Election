@@ -1,0 +1,57 @@
+{
+  "name": "Election",
+  "type": "object",
+  "properties": {
+    "election_name": {
+      "type": "string",
+      "description": "Name of the election"
+    },
+    "election_type": {
+      "type": "string",
+      "enum": [
+        "lok_sabha",
+        "vidhan_sabha",
+        "municipal",
+        "panchayat"
+      ],
+      "description": "Type of election"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Election start date and time"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Election end date and time"
+    },
+    "constituencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of constituencies in this election"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "upcoming",
+        "active",
+        "completed"
+      ],
+      "default": "upcoming",
+      "description": "Current status of the election"
+    },
+    "description": {
+      "type": "string",
+      "description": "Election description"
+    }
+  },
+  "required": [
+    "election_name",
+    "election_type",
+    "start_date",
+    "end_date"
+  ]
+}

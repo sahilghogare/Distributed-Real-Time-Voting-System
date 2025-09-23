@@ -1,0 +1,47 @@
+{
+  "name": "Voter",
+  "type": "object",
+  "properties": {
+    "voter_id": {
+      "type": "string",
+      "description": "Unique voter identification number"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Full name of the voter"
+    },
+    "age": {
+      "type": "number",
+      "minimum": 18,
+      "description": "Age of the voter (must be 18+)"
+    },
+    "address": {
+      "type": "string",
+      "description": "Residential address"
+    },
+    "constituency": {
+      "type": "string",
+      "description": "Electoral constituency"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Mobile phone number"
+    },
+    "has_voted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the voter has already cast their vote"
+    },
+    "voted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when vote was cast"
+    }
+  },
+  "required": [
+    "voter_id",
+    "full_name",
+    "age",
+    "constituency"
+  ]
+}

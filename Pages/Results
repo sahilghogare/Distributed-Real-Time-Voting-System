@@ -1,0 +1,311 @@
+import React, { useState, useEffect } from "react";
+import { Vote, Candidate } from "@/entities/all";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { Trophy, Users, BarChart3, Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export default function ResultsPage() {
+  const [votes, setVotes] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedConstituency, setSelectedConstituency] = useState('all');
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    loadResults();
+    
+    // Auto-refresh every 10 seconds
+    const interval = setInterval(() => {
+      loadResults(true);
+    }, 10000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadResults = async (silent = false) => {
+    if (!silent) setLoading(true);
+    else setRefreshing(true);
+    
+    try {
+      const [voteData, candidateData] = await Promise.all([
+        Vote.list('-created_date'),
+        Candidate.list()
+      ]);
+      
+      setVotes(voteData);
+      setCandidates(candidateData);
+    } catch (error) {
+      console.error('Error loading results:', error);
+    }
+    
+    setLoading(false);
+    setRefreshing(false);
+  };
+
+  // Calculate results
+  const calculateResults = () => {
+    const filteredVotes = selectedConstituency === 'all' 
+      ? votes 
+      : votes.filter(vote => vote.constituency === selectedConstituency);
+
+    const candidateVotes = {};
+    const constituencyResults = {};
+
+    filteredVotes.forEach(vote => {
+      candidateVotes[vote.candidate_id] = (candidateVotes[vote.candidate_id] || 0) + 1;
+      
+      if (!constituencyResults[vote.constituency]) {
+        constituencyResults[vote.constituency] = {};
+      }
+      constituencyResults[vote.constituency][vote.candidate_id] = 
+        (constituencyResults[vote.constituency][vote.candidate_id] || 0) + 1;
+    });
+
+    const results = candidates.map(candidate => {
+      const voteCount = candidateVotes[candidate.id] || 0;
+      const percentage = filteredVotes.length > 0 
+        ? ((voteCount / filteredVotes.length) * 100).toFixed(1)
+        : 0;
+
+      return {
+        ...candidate,
+        votes: voteCount,
+        percentage: parseFloat(percentage)
+      };
+    }).sort((a, b) => b.votes - a.votes);
+
+    return { results, totalVotes: filteredVotes.length };
+  };
+
+  const { results, totalVotes } = calculateResults();
+  const constituencies = [...new Set(candidates.map(c => c.constituency))];
+
+  // Chart colors
+  const COLORS = ['#FF9933', '#138808', '#000080', '#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'];
+
+  // Prepare chart data
+  const chartData = results.slice(0, 10).map(candidate => ({
+    name: candidate.candidate_name,
+    votes: candidate.votes,
+    party: candidate.party_name
+  }));
+
+  const pieData = results.filter(r => r.votes > 0).map(candidate => ({
+    name: candidate.candidate_name,
+    value: candidate.votes,
+    party: candidate.party_name
+  }));
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-green-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-orange-600 mx-auto mb-4" />
+          <p className="text-gray-600">Loading election results...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-green-50 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+              चुनाव परिणाम • Election Results
+            </h1>
+            <p className="text-gray-600">
+              Live results updated in real-time
+              {refreshing && (
+                <span className="inline-flex items-center ml-2 text-orange-600">
+                  <RefreshCw className="w-4 h-4 animate-spin mr-1" />
+                  Updating...
+                </span>
+              )}
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <Select value={selectedConstituency} onValueChange={setSelectedConstituency}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Select Constituency" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Constituencies</SelectItem>
+                {constituencies.map(constituency => (
+                  <SelectItem key={constituency} value={constituency}>
+                    {constituency}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Button onClick={() => loadResults()} disabled={refreshing} variant="outline">
+              <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
+        </div>
+
+        {/* Summary Stats */}
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Votes</CardTitle>
+              <Users className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{totalVotes}</div>
+              <p className="text-xs text-gray-600">Votes cast so far</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Leading Candidate</CardTitle>
+              <Trophy className="h-4 w-4 text-yellow-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-lg font-bold">{results[0]?.candidate_name || 'N/A'}</div>
+              <p className="text-xs text-gray-600">{results[0]?.votes || 0} votes</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Candidates</CardTitle>
+              <BarChart3 className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{candidates.length}</div>
+              <p className="text-xs text-gray-600">In this election</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Constituencies</CardTitle>
+              <Users className="h-4 w-4 text-purple-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{constituencies.length}</div>
+              <p className="text-xs text-gray-600">Active constituencies</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid lg:grid-cols-2 gap-8 mb-8">
+          {/* Bar Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Vote Distribution</CardTitle>
+              <p className="text-sm text-gray-600">Number of votes per candidate</p>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis 
+                    dataKey="name" 
+                    angle={-45}
+                    textAnchor="end"
+                    height={100}
+                    fontSize={12}
+                  />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="votes" fill="#FF9933" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Pie Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Vote Share</CardTitle>
+              <p className="text-sm text-gray-600">Percentage distribution of votes</p>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({name, percent}) => `${percent > 5 ? `${(percent * 100).toFixed(0)}%` : ''}`}
+                    outerRadius={100}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Detailed Results Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Detailed Results</CardTitle>
+            <p className="text-sm text-gray-600">
+              {selectedConstituency === 'all' 
+                ? 'Results from all constituencies' 
+                : `Results from ${selectedConstituency}`}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {results.map((candidate, index) => (
+                <div 
+                  key={candidate.id}
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold ${
+                      index === 0 ? 'bg-yellow-500' : 
+                      index === 1 ? 'bg-gray-400' : 
+                      index === 2 ? 'bg-amber-600' : 'bg-gray-300'
+                    }`}>
+                      {index + 1}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-lg">{candidate.candidate_name}</h3>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary">{candidate.party_name}</Badge>
+                        <span className="text-sm text-gray-600">{candidate.constituency}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="text-right">
+                    <div className="text-2xl font-bold text-gray-900">{candidate.votes}</div>
+                    <div className="text-sm text-gray-600">{candidate.percentage}%</div>
+                  </div>
+                </div>
+              ))}
+              
+              {results.length === 0 && (
+                <div className="text-center py-8 text-gray-600">
+                  No results to display yet.
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

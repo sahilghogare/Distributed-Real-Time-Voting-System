@@ -1,0 +1,180 @@
+import React, { useState, useEffect } from "react";
+import { Voter } from "@/entities/all";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Search, UserPlus, Users, CheckCircle, XCircle } from "lucide-react";
+
+import VoterRegistration from "../components/voters/VoterRegistration";
+import VoterList from "../components/voters/VoterList";
+
+export default function VotersPage() {
+  const [voters, setVoters] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedConstituency, setSelectedConstituency] = useState('all');
+  const [showRegistration, setShowRegistration] = useState(false);
+
+  useEffect(() => {
+    loadVoters();
+  }, []);
+
+  const loadVoters = async () => {
+    setLoading(true);
+    const voterList = await Voter.list('-created_date');
+    setVoters(voterList);
+    setLoading(false);
+  };
+
+  const handleVoterRegistered = () => {
+    setShowRegistration(false);
+    loadVoters();
+  };
+
+  // Filter voters based on search and constituency
+  const filteredVoters = voters.filter(voter => {
+    const matchesSearch = voter.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         voter.voter_id.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesConstituency = selectedConstituency === 'all' || voter.constituency === selectedConstituency;
+    
+    return matchesSearch && matchesConstituency;
+  });
+
+  const constituencies = [...new Set(voters.map(v => v.constituency))];
+  const totalVoters = voters.length;
+  const votedCount = voters.filter(v => v.has_voted).length;
+  const pendingCount = totalVoters - votedCount;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-green-50 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+              मतदाता प्रबंधन • Voter Management
+            </h1>
+            <p className="text-gray-600">Manage voter registration and information</p>
+          </div>
+          
+          <Button
+            onClick={() => setShowRegistration(true)}
+            className="bg-orange-600 hover:bg-orange-700"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Register New Voter
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Voters</CardTitle>
+              <Users className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{totalVoters}</div>
+              <p className="text-xs text-gray-600">Registered voters</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Voted</CardTitle>
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">{votedCount}</div>
+              <p className="text-xs text-gray-600">
+                {totalVoters > 0 ? Math.round((votedCount / totalVoters) * 100) : 0}% turnout
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending</CardTitle>
+              <XCircle className="h-4 w-4 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600">{pendingCount}</div>
+              <p className="text-xs text-gray-600">Yet to vote</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Constituencies</CardTitle>
+              <Users className="h-4 w-4 text-purple-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{constituencies.length}</div>
+              <p className="text-xs text-gray-600">Active areas</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search and Filters */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Search & Filter</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1">
+                <Label htmlFor="search">Search by Name or Voter ID</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input
+                    id="search"
+                    type="text"
+                    placeholder="Enter name or voter ID..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              
+              <div className="w-full md:w-48">
+                <Label>Filter by Constituency</Label>
+                <Select value={selectedConstituency} onValueChange={setSelectedConstituency}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Constituencies" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Constituencies</SelectItem>
+                    {constituencies.map(constituency => (
+                      <SelectItem key={constituency} value={constituency}>
+                        {constituency}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Voter Registration Modal */}
+        {showRegistration && (
+          <VoterRegistration
+            onClose={() => setShowRegistration(false)}
+            onSuccess={handleVoterRegistered}
+          />
+        )}
+
+        {/* Voter List */}
+        <VoterList
+          voters={filteredVoters}
+          loading={loading}
+          searchTerm={searchTerm}
+        />
+      </div>
+    </div>
+  );
+}
