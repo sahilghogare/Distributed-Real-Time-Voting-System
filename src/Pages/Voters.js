@@ -1,51 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Search, Edit, Trash2 } from 'lucide-react';
 
 export default function Voters() {
   const [showRegistration, setShowRegistration] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
   
-  // Mock voters data
-  const [voters, setVoters] = useState([
-    {
-      id: 1,
-      voter_id: 'ABC1234567',
-      full_name: 'Rajesh Kumar',
-      age: 28,
-      address: '123 Main Street, Delhi',
-      constituency: 'Delhi North',
-      phone: '9876543210',
-      has_voted: false
-    },
-    {
-      id: 2,
-      voter_id: 'DEF2345678',
-      full_name: 'Priya Sharma',
-      age: 32,
-      address: '456 Park Avenue, Mumbai',
-      constituency: 'Mumbai Central',
-      phone: '9876543211',
-      has_voted: true
-    },
-    {
-      id: 3,
-      voter_id: 'GHI3456789',
-      full_name: 'Amit Singh',
-      age: 25,
-      address: '789 Garden Road, Bangalore',
-      constituency: 'Bangalore South',
-      phone: '9876543212',
-      has_voted: false
-    }
-  ]);
+  // Real voters data from database
+  const [voters, setVoters] = useState([]);
+
+  // Fetch voters from API
+  useEffect(() => {
+    const fetchVoters = async () => {
+      try {
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
+        const response = await fetch(`${baseUrl}/voters`);
+        if (response.ok) {
+          const data = await response.json();
+          setVoters(Array.isArray(data) ? data : []);
+        } else {
+          console.error('Failed to fetch voters');
+          setVoters([]);
+        }
+      } catch (error) {
+        console.error('Error fetching voters:', error);
+        setVoters([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchVoters();
+  }, []);
 
   const [newVoter, setNewVoter] = useState({
     voter_id: '',
     full_name: '',
     age: '',
-    address: '',
-    constituency: '',
-    phone: ''
+    email: '',
+    mobile: '',
+    dob: '',
+    gender: 'Male',
+    constituency: ''
   });
 
   const filteredVoters = voters.filter(voter =>
@@ -84,8 +80,40 @@ export default function Voters() {
     }
   };
 
-  const handleDelete = (id) => {
-    setVoters(prev => prev.filter(voter => voter.id !== id));
+  const handleDelete = async (voter_id) => {
+    try {
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
+      const r = await fetch(`${baseUrl}/voters/${encodeURIComponent(voter_id)}`, { method: 'DELETE' });
+      if (!r.ok) throw new Error('Delete failed');
+      setVoters(prev => prev.filter(v => v.voter_id !== voter_id));
+    } catch (e) {
+      // eslint-disable-next-line no-alert
+      alert('Failed to delete voter');
+    }
+  };
+
+  const handleEdit = async (voter) => {
+    const full_name = prompt('Full name:', voter.full_name) || voter.full_name;
+    const mobile = prompt('Mobile:', voter.mobile || '') || voter.mobile || '';
+    const constituency = prompt('Constituency:', voter.constituency) || voter.constituency;
+    const ageStr = prompt('Age:', String(voter.age)) || String(voter.age);
+    const age = parseInt(ageStr, 10);
+    try {
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
+      const r = await fetch(`${baseUrl}/voters/${encodeURIComponent(voter.voter_id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name, mobile, constituency, age })
+      });
+      if (!r.ok) throw new Error('Update failed');
+      const data = await r.json();
+      if (data?.ok && data?.voter) {
+        setVoters(prev => prev.map(v => v.voter_id === voter.voter_id ? data.voter : v));
+      }
+    } catch (e) {
+      // eslint-disable-next-line no-alert
+      alert('Failed to update voter');
+    }
   };
 
   return (
@@ -226,7 +254,7 @@ export default function Voters() {
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <div className="px-6 py-4 bg-gray-50 border-b">
           <h3 className="text-lg font-semibold text-gray-900">
-            Voters ({filteredVoters.length})
+            {loading ? 'Loading voters...' : `Voters (${filteredVoters.length})`}
           </h3>
         </div>
         <div className="overflow-x-auto">
@@ -246,7 +274,7 @@ export default function Voters() {
                   Constituency
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Phone
+                  Mobile
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
@@ -257,47 +285,61 @@ export default function Voters() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredVoters.map((voter) => (
-                <tr key={voter.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {voter.voter_id}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {voter.full_name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {voter.age}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {voter.constituency}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {voter.phone}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      voter.has_voted 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {voter.has_voted ? 'Voted' : 'Not Voted'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <button className="text-blue-600 hover:text-blue-900">
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(voter.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
+                    Loading voters...
                   </td>
                 </tr>
-              ))}
+              ) : filteredVoters.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
+                    No voters found
+                  </td>
+                </tr>
+              ) : (
+                filteredVoters.map((voter) => (
+                  <tr key={voter.id}>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      {voter.voter_id}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {voter.full_name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {voter.age}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {voter.constituency}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {voter.mobile}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        voter.has_voted 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {voter.has_voted ? 'Voted' : 'Not Voted'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <button onClick={() => handleEdit(voter)} className="text-blue-600 hover:text-blue-900">
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(voter.voter_id)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

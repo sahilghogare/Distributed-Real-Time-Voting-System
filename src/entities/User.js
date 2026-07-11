@@ -1,6 +1,5 @@
 // User entity for authentication and user management
 import axios from 'axios';
-import { findUserByVoterId } from './usersDb';
 
 class User {
   constructor(data) {
@@ -13,6 +12,7 @@ class User {
     this.dob = data.dob;
     this.age = data.age;
     this.mobile = data.mobile;
+    this.gender = data.gender || null;
   }
 
   static async me() {
@@ -31,9 +31,9 @@ class User {
 
   static async requestOtp(voter_id) {
     try {
-      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4000';
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
       const { data } = await axios.post(`${baseUrl}/otp/request`, { voter_id });
-      return { mobile: data.mobile };
+      return { mobile: data.mobile, email: data.email };
     } catch (error) {
       throw error;
     }
@@ -41,10 +41,18 @@ class User {
 
   static async login(credentials) {
     try {
-      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4000';
+      const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
       const { voter_id, otp } = credentials;
       const { data } = await axios.post(`${baseUrl}/otp/verify`, { voter_id, otp });
-      const authUser = new User(data.user);
+      let authUser = new User(data.user);
+      try {
+        // Immediately refresh from server canonical record to sync DOB formatting
+        const r = await fetch(`${baseUrl}/voters/${encodeURIComponent(authUser.voter_id)}`, { cache: 'no-store' });
+        const fres = await r.json().catch(()=>({}));
+        if (r.ok && fres?.ok && fres?.voter) {
+          authUser = new User({ ...authUser, ...fres.voter });
+        }
+      } catch (_) {}
       localStorage.setItem('currentUser', JSON.stringify(authUser));
       try { window.dispatchEvent(new Event('user:login')); } catch (_) {}
       return authUser;

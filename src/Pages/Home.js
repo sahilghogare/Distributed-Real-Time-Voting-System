@@ -28,9 +28,7 @@ export default function Home() {
         </Link>
       </div>
 
-      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-yellow-800">
-        Use Voter Login here. Admins should login directly via URL `/admin-login`.
-      </div>
+      {/* Admin hint removed as requested */}
     </div>
   );
 }

@@ -1,0 +1,84 @@
+[
+  {
+    "voter_id": "Voter001",
+    "full_name": "Rajesh Kumar",
+    "dob": "2005-01-01",
+    "age": 20,
+    "constituency": "Mumbai",
+    "eligibility": true,
+    "mobile": "9876543201"
+  },
+  {
+    "voter_id": "Voter002",
+    "full_name": "Priya Sharma",
+    "dob": "2005-01-01",
+    "age": 20,
+    "constituency": "Kalyan",
+    "eligibility": false,
+    "mobile": "9876543202"
+  },
+  {
+    "voter_id": "Voter003",
+    "full_name": "Amit Patel",
+    "dob": "2005-01-01",
+    "age": 20,
+    "constituency": "Navi Mumbai",
+    "eligibility": true,
+    "mobile": "9876543203",
+    "email": "amit.patel@example.com"
+  },
+  {
+    "voter_id": "Voter004",
+    "full_name": "Sneha Desai",
+    "dob": "2005-01-01",
+    "age": 20,
+    "constituency": "Navi Mumbai",
+    "eligibility": true,
+    "mobile": "9876543204"
+  },
+  {
+    "voter_id": "Voter005",
+    "full_name": "Vikram Singh",
+    "dob": "2005-01-01",
+    "age": 20,
+    "constituency": "Panvel",
+    "eligibility": false,
+    "mobile": "9876543205"
+  },
+  {
+    "voter_id": "Voter006",
+    "full_name": "Arjun Mehta",
+    "dob": "1999-02-04",
+    "age": 26,
+    "gender": "Male",
+    "constituency": "Mumbai",
+    "mobile": "9876543206"
+  },
+  {
+    "voter_id": "Voter007",
+    "full_name": "Rakesh Roshan",
+    "dob": "1966-01-06",
+    "age": 59,
+    "gender": "Male",
+    "constituency": "Kalyan",
+    "mobile": "9876543207"
+  },
+  {
+    "voter_id": "Voter009",
+    "full_name": "Karan Sharma",
+    "dob": "2002-05-02",
+    "age": 23,
+    "gender": "Male",
+    "constituency": "Mumbai",
+    "mobile": "9876543209"
+  },
+  {
+    "voter_id": "Voter0010",
+    "full_name": "Suresh Reddy",
+    "dob": "1972-06-07",
+    "age": 53,
+    "gender": "Male",
+    "constituency": "Navi Mumbai",
+    "mobile": "9876543210"
+  }
+]

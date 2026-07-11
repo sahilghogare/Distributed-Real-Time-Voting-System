@@ -2,12 +2,45 @@ import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "./utils";
 import { Vote, Users, BarChart3, Settings, Home, LogOut, User as UserIcon } from "lucide-react";
+import ElectionTimer from './components/ElectionTimer';
 import { User } from "./entities/User";
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [user, setUser] = React.useState(null);
+
+  // Format DOB safely as dd-mm-yyyy without timezone shifts
+  const formatDob = (val) => {
+    if (!val) return '';
+    if (typeof val === 'string') {
+      if (/^\d{4}-\d{2}-\d{2}/.test(val)) {
+        const iso = val.slice(0, 10);
+        const [y, m, d] = iso.split('-');
+        return `${d}-${m}-${y}`;
+      }
+      if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
+        const [dd, mm, yyyy] = val.split('-');
+        return `${dd}-${mm}-${yyyy}`;
+      }
+      const d = new Date(val);
+      if (!Number.isNaN(d.getTime())) {
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const da = String(d.getUTCDate()).padStart(2, '0');
+        return `${da}-${m}-${y}`;
+      }
+      return '';
+    }
+    try {
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return '';
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const da = String(d.getUTCDate()).padStart(2, '0');
+      return `${da}-${m}-${y}`;
+    } catch (_) { return ''; }
+  };
 
   React.useEffect(() => {
     loadUser();
@@ -24,6 +57,23 @@ export default function Layout({ children, currentPageName }) {
   // Also reload when route changes (e.g., after navigate('/vote'))
   React.useEffect(() => {
     loadUser();
+    // Refresh from backend if cached user exists to sync DOB and other fields
+    (async () => {
+      try {
+        const cached = localStorage.getItem('currentUser');
+        if (!cached) return;
+        const parsed = JSON.parse(cached);
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:4001';
+        const r = await fetch(`${baseUrl}/voters/${encodeURIComponent(parsed.voter_id)}`, { cache: 'no-store' });
+        if (!r.ok) return; 
+        const data = await r.json().catch(()=>({}));
+        if (data?.ok && data?.voter) {
+          const updated = { ...parsed, ...data.voter };
+          localStorage.setItem('currentUser', JSON.stringify(updated));
+          setUser(updated);
+        }
+      } catch (_) {}
+    })();
   }, [location.pathname]);
 
   const loadUser = async () => {
@@ -96,7 +146,9 @@ export default function Layout({ children, currentPageName }) {
               </div>
             </div>
             
-            {user && (
+            <div className="flex items-center space-x-4">
+              <ElectionTimer compact={true} />
+              {user && (
               <div className="relative">
                 <details className="group">
                   <summary className="list-none flex items-center space-x-3 cursor-pointer select-none">
@@ -108,8 +160,9 @@ export default function Layout({ children, currentPageName }) {
                     <div className="space-y-1 text-sm text-gray-700">
                       <div className="flex justify-between"><span className="text-gray-500">Name</span><span>{user.full_name}</span></div>
                       <div className="flex justify-between"><span className="text-gray-500">Voter ID</span><span>{user.voter_id}</span></div>
-                      <div className="flex justify-between"><span className="text-gray-500">DOB</span><span>{user.dob}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">DOB</span><span>{formatDob(user.dob)}</span></div>
                       <div className="flex justify-between"><span className="text-gray-500">Age</span><span>{user.age}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">Gender</span><span>{user.gender || '-'}</span></div>
                       <div className="flex justify-between"><span className="text-gray-500">Constituency</span><span>{user.constituency}</span></div>
                       {/* Eligibility removed from DB */}
                     </div>
@@ -122,6 +175,7 @@ export default function Layout({ children, currentPageName }) {
                 </details>
               </div>
             )}
+            </div>
             {/* Login button removed as requested */}
           </div>
         </div>
@@ -165,10 +219,7 @@ export default function Layout({ children, currentPageName }) {
             <p className="text-gray-400 mb-2">
               सत्यमेव जयते • Truth Alone Triumphs
             </p>
-            <div className="bg-red-100 text-red-800 px-4 py-2 rounded-lg inline-block">
-              <strong>⚠️ DEMO PROJECT DISCLAIMER:</strong> This is a demonstration project only. 
-              Not for use in official Indian Elections.
-            </div>
+            {/* Disclaimer removed as requested */}
           </div>
         </div>
       </footer>

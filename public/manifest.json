@@ -1,0 +1,11 @@
+{
+  "short_name": "BES",
+  "name": "Bharat Election System",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff9933",
+  "description": "Demonstration voting platform for India"
+}
+
+

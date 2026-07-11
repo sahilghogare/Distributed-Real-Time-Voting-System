@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../entities/User';
 
@@ -9,6 +9,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [info, setInfo] = useState('');
+  const [otpSentTo, setOtpSentTo] = useState('');
 
   const handleRequestOtp = async (e) => {
     e.preventDefault();
@@ -17,11 +18,22 @@ export default function Login() {
     try {
       const res = await User.requestOtp(voterId);
       setOtpSent(true);
-      setInfo(`OTP sent to ${res.mobile}. Check console in demo.`);
+      if (res?.email) {
+        setOtpSentTo(res.email);
+        setInfo(`OTP sent to ${res.email}. Check your inbox/spam.`);
+      } else {
+        setOtpSentTo(res?.mobile ? `+91${res.mobile}` : 'your mobile');
+        setInfo(`OTP sent to ${res?.mobile ? '+91' + res.mobile : 'your mobile'}`);
+      }
     } catch (err) {
-      setError(err.message || 'Failed to send OTP');
+      const code = err?.code ? String(err.code) : '';
+      const msg = err?.message ? String(err.message) : 'Failed to send OTP';
+      // eslint-disable-next-line no-console
+      console.error('Send OTP error:', err);
+      setError(code ? `${code}: ${msg}` : msg);
     }
   };
+
 
   const handleVerify = async (e) => {
     e.preventDefault();
@@ -30,14 +42,18 @@ export default function Login() {
       await User.login({ voter_id: voterId, otp });
       navigate('/vote');
     } catch (err) {
-      setError(err.message || 'Invalid OTP');
+      const code = err?.code ? String(err.code) : '';
+      const msg = err?.message ? String(err.message) : 'Invalid OTP';
+      // eslint-disable-next-line no-console
+      console.error('Firebase verify OTP error:', err);
+      setError(code ? `${code}: ${msg}` : msg);
     }
   };
 
   return (
     <div className="max-w-md mx-auto px-4 py-8">
       <div className="bg-white rounded-lg shadow-md p-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">User Login</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Voter Login</h2>
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-md p-3 mb-4">
             {error}

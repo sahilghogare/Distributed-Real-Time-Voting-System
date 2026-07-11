@@ -1,0 +1,56 @@
+version: '3.9'
+services:
+  db-primary:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: election
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_primary:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  api1:
+    build: .
+    command: node server/index.js
+    environment:
+      PORT: 4001
+      NODE_ENV: production
+    depends_on:
+      - db-primary
+      - redis
+    ports:
+      - "4001:4001"
+
+  api2:
+    build: .
+    command: node server/index.js
+    environment:
+      PORT: 4001
+      NODE_ENV: production
+    depends_on:
+      - db-primary
+      - redis
+    ports:
+      - "4003:4001"
+
+  proxy:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api1
+      - api2
+    ports:
+      - "4000:4000"
+
+volumes:
+  db_primary:
+
+
